@@ -25,6 +25,7 @@ export type Database = {
           file_url: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           coach_id: string
@@ -60,6 +61,7 @@ export type Database = {
           season_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           body_zone?: string | null
@@ -106,6 +108,7 @@ export type Database = {
           source_id: string | null
           start_time: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           coach_id: string
@@ -137,6 +140,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           coach_id: string
@@ -163,6 +167,7 @@ export type Database = {
           slot_date: string
           start_time: string | null
         }
+        ComputedFields: never
         Insert: {
           capacity?: number | null
           coach_id: string
@@ -198,6 +203,7 @@ export type Database = {
           start_time: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           capacity?: number
@@ -227,6 +233,7 @@ export type Database = {
           min_cancel_hours: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           coach_id: string
           created_at?: string
@@ -255,6 +262,7 @@ export type Database = {
           sort_order: number
           workout_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exercise_name: string
@@ -311,6 +319,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           coach_id: string
@@ -345,6 +354,7 @@ export type Database = {
           id: string
           questionnaire_id: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           completed_at?: string | null
@@ -379,6 +389,7 @@ export type Database = {
           required: boolean
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           field_type?: string
           id?: string
@@ -417,6 +428,7 @@ export type Database = {
           number_value: number | null
           text_value: string | null
         }
+        ComputedFields: never
         Insert: {
           assignment_id: string
           created_at?: string
@@ -466,6 +478,7 @@ export type Database = {
           recurrence_hour: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           attachments?: Json | null
           coach_id: string
@@ -498,21 +511,22 @@ export type Database = {
         Row: {
           block_id: string
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           event_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           block_id: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           event_id: string
           id?: string
         }
         Update: {
           block_id?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           event_id?: string
           id?: string
         }
@@ -528,7 +542,7 @@ export type Database = {
       }
       events: {
         Row: {
-          blocks: Json
+          blocks: NonNullable<Json>
           cover_url: string | null
           created_at: string
           created_by: string | null
@@ -539,8 +553,9 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          blocks?: Json
+          blocks?: NonNullable<Json>
           cover_url?: string | null
           created_at?: string
           created_by?: string | null
@@ -552,7 +567,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          blocks?: Json
+          blocks?: NonNullable<Json>
           cover_url?: string | null
           created_at?: string
           created_by?: string | null
@@ -588,6 +603,7 @@ export type Database = {
           preferred_foot: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           age: number
           availability: string
@@ -645,6 +661,7 @@ export type Database = {
           folder_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           coach_id: string
           created_at?: string
@@ -682,6 +699,7 @@ export type Database = {
           folder_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           created_at?: string
@@ -713,6 +731,7 @@ export type Database = {
           name: string
           parent_id: string | null
         }
+        ComputedFields: never
         Insert: {
           coach_id: string
           created_at?: string
@@ -751,6 +770,7 @@ export type Database = {
           receiver_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
@@ -792,6 +812,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           age_group?: string | null
           avatar_url?: string | null
@@ -833,6 +854,7 @@ export type Database = {
           id: string
           questionnaire_id: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           created_at?: string
@@ -862,6 +884,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           coach_id: string
           created_at?: string
@@ -881,19 +904,20 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -910,6 +934,7 @@ export type Database = {
           strengths: string | null
           technical_score: number | null
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           coach_id: string
@@ -944,6 +969,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -967,6 +993,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -994,6 +1021,7 @@ export type Database = {
           sleep_quality: number
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           confidence: number
           created_at?: string
