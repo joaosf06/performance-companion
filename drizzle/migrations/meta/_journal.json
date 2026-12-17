@@ -50,6 +50,20 @@
       "when": 1794006572154,
       "tag": "0006_free_trial_guardian_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797521743183,
+      "tag": "0007_athlete_management_register",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797521780893,
+      "tag": "0008_athlete_session_balances",
+      "breakpoints": true
     }
   ]
 }

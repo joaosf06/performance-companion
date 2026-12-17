@@ -1,238 +1,101 @@
-import { useEffect, useMemo, useState } from "react";
-import { Navigate, Link } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import Layout from "@/components/Layout";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, Search, X } from "lucide-react";
+import { useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
+import Layout from '@/components/Layout';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { RegisterDialog, type RegisterFormKind, type FieldValues } from '@/components/athlete-management/RegisterDialog';
+import { managementSections, type ManagementSection, sessionBalance, paymentState, localDate, euro, displayDate } from '@/lib/athleteManagement';
+import { Users, CalendarCheck, Dumbbell, Wallet, Shirt, Activity, Plus, Search, ChevronRight, Download, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-interface Row {
-  user_id: string;
-  full_name: string;
-  short_id: string | null;
-  birth_date: string | null;
-  phone: string | null;
-  guardian_phone: string | null;
-  instagram: string | null;
-  position: string | null;
-  age_group: string | null;
-  current_club: string | null;
-  created_at: string;
-  linked: boolean;
+type Athlete = Tables<'athlete_directory'>;
+type Attendance = Tables<'athlete_attendance'>;
+const icons = [Users,CalendarCheck,Dumbbell,Wallet,Shirt,Activity];
+const PAGE_SIZE=20;
+const historyTable = {sessoes:'athlete_session_packages',pagamentos:'athlete_payments',equipamentos:'athlete_equipment_purchases',avaliacoes:'athlete_attendance'} as const;
+const inputStyle='h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm';
+const assertResult = <T,>(r:{data:T;error:unknown}) => {if(r.error) throw r.error;return r.data};
+
+export default function AthleteDatabase() {
+ const {user,role,loading:authLoading,profile}=useAuth();
+ const [params,setParams]=useSearchParams();
+ const qc=useQueryClient();
+ const tab=(managementSections.some(s=>s.key===params.get('aba'))?params.get('aba'):'atletas') as ManagementSection;
+ const search=params.get('q')||'', group=params.get('escalao')||'', club=params.get('clube')||'', position=params.get('posicao')||'';
+ const date=params.get('data')||localDate(), selected=params.get('atleta')||'', page=Math.max(0,Number(params.get('pagina'))||0);
+ const [dialog,setDialog]=useState<{kind:RegisterFormKind; initial?:FieldValues}|null>(null);
+ const [detail,setDetail]=useState<Athlete|null>(null);
+ const [drafts,setDrafts]=useState<Record<string,Partial<Attendance>>>({});
+ const enabled=!!user&&role==='coach';
+ const set=(key:string,value:string)=>{setParams(old=>{const next=new URLSearchParams(old);value?next.set(key,value):next.delete(key);if(key!=='pagina') next.delete('pagina');return next;});};
+ const go=(key:ManagementSection,athlete?:string)=>{setDrafts({});setParams(old=>{const n=new URLSearchParams(old);n.set('aba',key);n.delete('pagina');if(athlete)n.set('atleta',athlete);else n.delete('atleta');return n;});};
+ const directoryQuery=()=>{
+  let q=supabase.from('athlete_directory').select('*',{count:'exact'});
+  const clean=search.replace(/[%_,().]/g,' ').trim();
+  if(clean)q=q.or(`full_name.ilike.%${clean}%,short_id.ilike.%${clean}%,phone.ilike.%${clean}%,guardian_phone.ilike.%${clean}%,instagram.ilike.%${clean}%,current_club.ilike.%${clean}%`);
+  if(group)q=q.eq('age_group',group);if(club)q=q.eq('current_club',club);if(position)q=q.eq('position',position);if(selected)q=q.eq('id',selected);
+  if(params.get('associacao')==='meus')q=q.in('profile_user_id',links.data||[]);
+  if(params.get('associacao')==='nao')q=q.or(`profile_user_id.is.null,profile_user_id.not.in.(${(links.data||[]).join(',')||'00000000-0000-0000-0000-000000000000'})`);
+  if(params.get('idadeMin')){const b=new Date();b.setFullYear(b.getFullYear()-Number(params.get('idadeMin')));q=q.lte('birth_date',b.toISOString().slice(0,10));}
+  if(params.get('idadeMax')){const b=new Date();b.setFullYear(b.getFullYear()-Number(params.get('idadeMax'))-1);q=q.gt('birth_date',b.toISOString().slice(0,10));}
+  return q.order(params.get('ordem')==='nome'?'full_name':'created_at',{ascending:params.get('ordem')==='nome'}).order('id');
+ };
+ const links=useQuery({queryKey:['athlete-register',user?.id,'links'],enabled,queryFn:async()=>{const all:string[]=[];for(let offset=0;;){const rows=assertResult(await supabase.from('coach_athletes').select('athlete_id').eq('coach_id',user!.id).order('id').range(offset,offset+499));if(!rows.length)break;all.push(...rows.map(r=>r.athlete_id));offset+=rows.length;}return all;}});
+ const directory=useQuery({queryKey:['athlete-register',user?.id,'directory',params.toString(),links.data],enabled:enabled&&links.isSuccess,queryFn:async()=>{const result=await directoryQuery().range(page*PAGE_SIZE,page*PAGE_SIZE+PAGE_SIZE-1);assertResult(result);return {rows:result.data||[],count:result.count||0};}});
+ const metrics=useQuery({queryKey:['athlete-register',user?.id,'metrics'],enabled,queryFn:async()=>assertResult(await supabase.rpc('athlete_register_metrics')) as {athletes:number;present_today:number;pending_payments:number;undelivered:number}});
+ const rows=directory.data?.rows||[];
+ const attendance=useQuery({queryKey:['athlete-register',user?.id,'attendance',date,rows.map(r=>r.id)],enabled:enabled&&tab==='presencas'&&directory.isSuccess,queryFn:async()=>rows.length?assertResult(await supabase.from('athlete_attendance').select('*').eq('coach_id',user!.id).eq('session_date',date).in('athlete_id',rows.map(r=>r.id!))):[]});
+ const history=useQuery({queryKey:['athlete-register',user?.id,'history',tab,selected,page],enabled:enabled&&tab in historyTable,queryFn:async()=>{let q=supabase.from(historyTable[tab as keyof typeof historyTable]).select('*, athlete_register:athlete_directory(full_name)',{count:'exact'}).eq('coach_id',user!.id);if(selected)q=q.eq('athlete_id',selected);if(tab==='avaliacoes')q=q.not('rating','is',null);const r=await q.order('created_at',{ascending:false}).order('id').range(page*PAGE_SIZE,page*PAGE_SIZE+PAGE_SIZE-1);assertResult(r);return {rows:r.data||[],count:r.count||0};}});
+ const balances=useQuery({queryKey:['athlete-register',user?.id,'balance',selected],enabled:enabled&&!!selected&&tab==='sessoes',queryFn:async()=>assertResult(await supabase.from('athlete_session_balances').select('*').eq('athlete_id',selected).single())});
+ const invalidate=()=>qc.invalidateQueries({queryKey:['athlete-register',user?.id]});
+ const save=useMutation({mutationFn:async(v:FieldValues)=>{
+  const kind=dialog!.kind, base={athlete_id:v.athlete_id,coach_id:user!.id,notes:(v.notes||'').trim()};
+  if(kind==='atletas'){
+   const values={full_name:v.full_name.trim(),birth_date:v.birth_date||null,phone:v.phone||null,guardian_phone:v.guardian_phone||null,instagram:v.instagram||null,position:v.position||null,age_group:v.age_group||null,current_club:v.current_club||null,created_by:user!.id};
+   if(!values.full_name)throw new Error('Indica o nome do atleta.');
+   return assertResult(await (v.id?supabase.from('athlete_register').update(values).eq('id',v.id).select().single():supabase.from('athlete_register').insert(values).select().single()));
+  }
+  if(!v.athlete_id)throw new Error('Seleciona o atleta.');
+  if(kind==='sessoes'){const data={...base,title:v.title.trim(),purchased_sessions:Number(v.purchased_sessions),start_date:v.date};return assertResult(await(v.id?supabase.from('athlete_session_packages').update(data).eq('id',v.id).select().single():supabase.from('athlete_session_packages').insert(data).select().single()));}
+  if(kind==='pagamentos'){const data={...base,description:v.description.trim(),amount:Number(v.amount),due_date:v.date,status:v.status,paid_date:v.status==='Pago'?v.paid_date:null};return assertResult(await(v.id?supabase.from('athlete_payments').update(data).eq('id',v.id).select().single():supabase.from('athlete_payments').insert(data).select().single()));}
+  const data={...base,item:v.item.trim(),size:v.size||'',quantity:Number(v.quantity),amount:Number(v.amount),purchase_date:v.date,delivered:v.delivered==='true'};return assertResult(await(v.id?supabase.from('athlete_equipment_purchases').update(data).eq('id',v.id).select().single():supabase.from('athlete_equipment_purchases').insert(data).select().single()));
+ },onSuccess:()=>{setDialog(null);void invalidate();toast.success('Registo guardado.');},onError:()=>toast.error('Não foi possível guardar. Verifica os campos e tenta novamente.')});
+ const saveAttendance=useMutation({mutationFn:async()=>{const records=Object.entries(drafts).map(([id,v])=>{const old=attendance.data?.find(a=>a.athlete_id===id);return {coach_id:user!.id,athlete_id:id,session_date:date,presence:v.presence??old?.presence??'Por preencher',rating:v.rating===undefined?old?.rating??null:v.rating,notes:v.notes??old?.notes??''}});if(!records.length)return;assertResult(await supabase.from('athlete_attendance').upsert(records,{onConflict:'coach_id,athlete_id,session_date'}).select());},onSuccess:()=>{setDrafts({});void invalidate();toast.success('Ficha guardada.');},onError:()=>toast.error('Não foi possível guardar a ficha. As alterações continuam no ecrã.')});
+ const action=useMutation({mutationFn:async({id,remove,paid,delivered}:{id:string;remove?:boolean;paid?:boolean;delivered?:boolean})=>{const t=historyTable[tab as keyof typeof historyTable];if(remove)return assertResult(await supabase.from(t).delete().eq('id',id).select().single());if(paid)return assertResult(await supabase.from('athlete_payments').update({status:'Pago',paid_date:localDate()}).eq('id',id).select().single());return assertResult(await supabase.from('athlete_equipment_purchases').update({delivered}).eq('id',id).select().single());},onSuccess:()=>{void invalidate();toast.success('Registo atualizado.');},onError:()=>toast.error('Não foi possível atualizar o registo.')});
+ const exportRows=useMutation({mutationFn:async()=>{const all:Athlete[]=[];for(let offset=0;;){const r=await directoryQuery().range(offset,offset+499);const data=assertResult(r)||[];if(!data.length)break;all.push(...data);offset+=data.length;}return all;},onSuccess:all=>{const keys=['short_id','full_name','birth_date','phone','guardian_phone','instagram','position','age_group','current_club'] as const;const escape=(value:unknown)=>`"${String(value??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')}"`;const csv=['Código;Nome;Nascimento;Telemóvel;Encarregado;Instagram;Posição;Escalão;Clube',...all.map(a=>keys.map(k=>escape(a[k])).join(';'))].join('\n');const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='atletas.csv';a.click();URL.revokeObjectURL(url);},onError:()=>toast.error('Não foi possível exportar os atletas.')});
+ if(authLoading)return <Layout><p>A carregar…</p></Layout>;
+ if(role!=='coach')return <Navigate to="/dashboard" replace/>;
+ const title=managementSections.find(s=>s.key===tab)!.label;
+ const showRegister=tab==='atletas'||tab==='presencas';
+ const error=directory.error||links.error||metrics.error||attendance.error||history.error||balances.error;
+ const total=showRegister?directory.data?.count||0:history.data?.count||0;
+ const open=(kind:RegisterFormKind,initial?:FieldValues)=>setDialog({kind,initial:{athlete_id:selected,...initial}});
+ const filters=<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/><Input aria-label="Pesquisar atletas" placeholder="Nome, código ou contacto…" className="pl-9" value={search} onChange={e=>set('q',e.target.value)}/></div>{[['escalao','Escalão',group],['posicao','Posição',position],['clube','Clube',club]].map(([k,label,v])=><Input key={k} aria-label={label} placeholder={label} value={v} onChange={e=>set(k,e.target.value)}/>)}</div>;
+ const pagination=<div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm text-muted-foreground"><span>{total} {showRegister?'atletas':'registos'} · Página {page+1}</span><div className="flex gap-2"><Button variant="outline" disabled={!page} onClick={()=>set('pagina',String(page-1))}>Anterior</Button><Button variant="outline" disabled={(page+1)*PAGE_SIZE>=total} onClick={()=>set('pagina',String(page+1))}>Seguinte</Button></div></div>;
+ return <Layout><div className="space-y-6">
+ <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Área de treinador / Gestão</p><h1 className="text-3xl font-bold sm:text-4xl">Base de Dados</h1><p className="mt-2 text-sm text-muted-foreground">Uma ficha. Todo o acompanhamento dos teus atletas.</p></div><Button onClick={()=>open('atletas')}><Plus className="mr-2 h-4 w-4"/>Novo atleta</Button></header>
+ <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Atletas registados',metrics.data?.athletes,Users],['Presentes hoje',metrics.data?.present_today,CalendarCheck],['Pagamentos pendentes',metrics.data?euro(Number(metrics.data.pending_payments)):undefined,Wallet],['Equipamentos por entregar',metrics.data?.undelivered,Shirt]].map(([label,value,Icon],i)=>{const I=Icon as typeof Users;return <div key={String(label)} className={'rounded-xl border bg-card p-5 '+(i===2?'border-t-2 border-t-primary':'')}><div className="flex justify-between text-muted-foreground"><p className="text-xs font-medium">{String(label)}</p><I className="h-4 w-4"/></div><p className="mt-3 text-3xl font-semibold tracking-tight">{value===undefined?'—':String(value)}</p></div>})}</div>
+ <div className="grid min-w-0 gap-5 xl:grid-cols-[205px_minmax(0,1fr)]"><nav aria-label="Categorias da Base de Dados" className="grid h-fit grid-cols-2 gap-2 rounded-xl border bg-card p-3 sm:grid-cols-3 xl:grid-cols-1">{managementSections.map((s,i)=>{const Icon=icons[i];return <Button key={s.key} variant={s.key===tab?'default':'ghost'} className="h-auto min-h-11 justify-start whitespace-normal px-3 text-left" onClick={()=>go(s.key)}><Icon className="mr-2 h-4 w-4 shrink-0"/>{s.label}</Button>})}</nav>
+ <section className="min-w-0 space-y-5 rounded-xl border bg-card p-4 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">{tab==='presencas'?'Ficha de treino diária':title}</h2><p className="mt-1 text-xs text-muted-foreground">{tab==='atletas'?'Contas registadas e atletas adicionados manualmente.':tab==='presencas'?'Uma presença por atleta e dia. Guardar não altera as marcações.':'Histórico privado do teu acompanhamento.'}</p></div>{tab==='atletas'?<Button variant="outline" onClick={()=>exportRows.mutate()} disabled={exportRows.isPending}><Download className="mr-2 h-4 w-4"/>Exportar CSV</Button>:['sessoes','pagamentos','equipamentos'].includes(tab)&&<Button onClick={()=>open(tab as RegisterFormKind)}><Plus className="mr-2 h-4 w-4"/>Adicionar registo</Button>}</div>
+ {selected&&<div className="flex items-center justify-between gap-2 rounded-lg bg-primary/10 p-3 text-sm"><span>Ficha de {rows.find(a=>a.id===selected)?.full_name||'atleta selecionado'}</span><Button variant="ghost" size="sm" onClick={()=>set('atleta','')}>Ver todos</Button></div>}
+ {showRegister&&<>{filters}<div className="flex flex-wrap gap-3"><select aria-label="Associação" className={inputStyle+' sm:w-auto'} value={params.get('associacao')||''} onChange={e=>set('associacao',e.target.value)}><option value="">Todos os atletas</option><option value="meus">Meus atletas</option><option value="nao">Não associados</option></select><Input className="sm:w-28" type="number" min="0" placeholder="Idade mín." aria-label="Idade mínima" value={params.get('idadeMin')||''} onChange={e=>set('idadeMin',e.target.value)}/><Input className="sm:w-28" type="number" min="0" placeholder="Idade máx." aria-label="Idade máxima" value={params.get('idadeMax')||''} onChange={e=>set('idadeMax',e.target.value)}/><select aria-label="Ordenar atletas" className={inputStyle+' sm:w-auto'} value={params.get('ordem')||''} onChange={e=>set('ordem',e.target.value)}><option value="">Mais recentes</option><option value="nome">Nome A–Z</option></select><Button variant="ghost" onClick={()=>setParams({aba:tab})}>Limpar filtros</Button></div></>}
+ {tab==='presencas'&&<><div className="grid gap-4 sm:grid-cols-2"><div><p className="mb-2 text-xs text-muted-foreground">Treinador</p><Input aria-label="Treinador" readOnly value={profile?.full_name||'Treinador'}/></div><div><p className="mb-2 text-xs text-muted-foreground">Data da ficha</p><Input aria-label="Data da ficha" type="date" value={date} onChange={e=>{if(Object.keys(drafts).length&&!window.confirm('Mudar de data sem guardar as alterações?'))return;setDrafts({});set('data',e.target.value)}}/></div></div><p className="text-sm text-muted-foreground">Nesta página: {rows.length} atletas · {rows.filter(a=>(drafts[a.id!]?.presence??attendance.data?.find(r=>r.athlete_id===a.id)?.presence)==='Presente').length} presentes · {rows.filter(a=>!(drafts[a.id!]?.presence??attendance.data?.find(r=>r.athlete_id===a.id)?.presence)|| (drafts[a.id!]?.presence??attendance.data?.find(r=>r.athlete_id===a.id)?.presence)==='Por preencher').length} por preencher</p></>}
+ {error?<div role="alert" className="rounded-lg border border-destructive/40 p-5"><p>Não foi possível carregar os registos.</p><Button variant="outline" className="mt-3" onClick={()=>void invalidate()}>Tentar novamente</Button></div>:((showRegister&&directory.isPending)||(tab==='presencas'&&attendance.isPending)||(!showRegister&&history.isPending))?<p className="py-10 text-center text-muted-foreground">A carregar…</p>:showRegister?<>
+ <div className="hidden grid-cols-[2fr_1fr_1fr_1fr] gap-3 border-b bg-secondary/60 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground lg:grid"><span>Nome</span><span>Escalão / Posição</span><span>{tab==='presencas'?'Presença':'Clube'}</span><span>{tab==='presencas'?'Avaliação / Notas':'Ficha'}</span></div>
+ {!rows.length&&<div className="py-12 text-center"><Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground"/><p>Nenhum atleta encontrado.</p><p className="mt-1 text-sm text-muted-foreground">Adiciona um atleta ou ajusta os filtros.</p></div>}
+ {rows.map(a=>{const id=a.id!, existing=attendance.data?.find(r=>r.athlete_id===id);const record={...existing,...drafts[id]};const update=(v:Partial<Attendance>)=>setDrafts(d=>({...d,[id]:{...d[id],...v}}));return <div key={id} className="grid gap-3 border-b border-border/60 py-4 lg:grid-cols-[2fr_1fr_1fr_1fr]"><div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold">{a.avatar_url?<img src={a.avatar_url} alt="" className="h-full w-full object-cover"/>:a.full_name?.slice(0,2).toUpperCase()}</div><div className="min-w-0"><Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left text-foreground" onClick={()=>setDetail(a)}>{a.full_name||'Sem nome'}</Button><p className="mt-1 text-xs text-muted-foreground">{a.short_id?'#'+a.short_id:'Registo manual'}{links.data?.includes(a.profile_user_id||'')?' · Meu atleta':''}</p>{a.phone&&<a href={'tel:'+a.phone} className="mt-1 block text-xs text-muted-foreground">{a.phone}</a>}</div></div><div className="text-sm"><span>{a.age_group||'Sem escalão'}</span><p className="mt-1 text-xs text-muted-foreground">{a.position||'Sem posição'}</p></div>{tab==='presencas'?<><select aria-label={'Presença de '+a.full_name} className={inputStyle} value={record.presence||'Por preencher'} onChange={e=>update({presence:e.target.value})}>{['Por preencher','Presente','Faltou','Justificada'].map(v=><option key={v}>{v}</option>)}</select><div className="space-y-2"><select aria-label={'Avaliação de '+a.full_name} className={inputStyle} value={record.rating??''} onChange={e=>update({rating:e.target.value?Number(e.target.value):null})}><option value="">Sem avaliação</option>{[1,2,3,4,5].map(v=><option key={v} value={v}>{v} / 5</option>)}</select><Input aria-label={'Observações de '+a.full_name} placeholder="Notas do treino" value={record.notes||''} onChange={e=>update({notes:e.target.value})}/></div></>:<><p className="text-sm text-muted-foreground">{a.current_club||'—'}</p><Button className="justify-start" variant="ghost" onClick={()=>setDetail(a)}>Abrir ficha<ChevronRight className="ml-2 h-4 w-4"/></Button></>}</div>})}
+ {tab==='presencas'&&<div className="flex justify-end"><Button disabled={!Object.keys(drafts).length||saveAttendance.isPending} onClick={()=>saveAttendance.mutate()}>{saveAttendance.isPending?'A guardar…':'Guardar ficha'}</Button></div>}{pagination}</>:<>
+ {tab==='sessoes'&&<div className="rounded-lg bg-secondary/50 p-4"><p className="text-sm">{selected?'Saldo do atleta':'Abre a ficha de um atleta para consultar o saldo de sessões.'}</p>{balances.data&&<><p className="mt-2 text-2xl font-bold">{sessionBalance(balances.data.purchased_sessions||0,balances.data.used_sessions||0).remaining} sessões disponíveis</p><p className="mt-1 text-sm text-muted-foreground">{balances.data.purchased_sessions} adquiridas · {balances.data.used_sessions} realizadas · {sessionBalance(balances.data.purchased_sessions||0,balances.data.used_sessions||0).extra} extra</p></>}<p className="mt-2 text-xs text-muted-foreground">Só presenças desde o início do primeiro pacote descontam sessões; faltas e marcações não contam.</p></div>}
+ {!history.data?.rows.length&&<p className="py-12 text-center text-muted-foreground">Ainda não há registos nesta categoria.</p>}
+ {history.data?.rows.map(raw=>{const r=raw as unknown as Record<string,any>;const name=r.athlete_register?.full_name||'Atleta';const state=tab==='pagamentos'?paymentState(r.status,r.due_date,localDate()):tab==='equipamentos'?(r.delivered?'Entregue':'Por entregar'):tab==='avaliacoes'?r.presence:'';return <article key={r.id} className="space-y-3 rounded-lg border p-4"><div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-semibold">{name}</h3><p className="mt-1 text-sm text-muted-foreground">{r.title||r.description||r.item||(displayDate(r.session_date)+' · Avaliação '+r.rating+'/5')}</p></div>{state&&<Badge variant={state==='Em atraso'?'destructive':'secondary'}>{state}</Badge>}</div><div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">{tab==='sessoes'?<><span>{r.purchased_sessions} sessões</span><span>Início: {displayDate(r.start_date)}</span></>:tab==='pagamentos'?<><strong>{euro(Number(r.amount))}</strong><span>Vencimento: {displayDate(r.due_date)}</span>{r.paid_date&&<span>Pago em {displayDate(r.paid_date)}</span>}</>:tab==='equipamentos'?<><span>{r.quantity} un. · {r.size||'Sem tamanho'}</span><strong>{euro(Number(r.amount))}</strong><span>{displayDate(r.purchase_date)}</span></>:null}</div>{r.notes&&<p className="whitespace-pre-wrap text-sm text-muted-foreground">{r.notes}</p>}<div className="flex flex-wrap gap-2"><Button size="sm" variant="ghost" onClick={()=>go('atletas',r.athlete_id)}>Ver atleta</Button>{tab!=='avaliacoes'&&<><Button size="sm" variant="outline" onClick={()=>open(tab as RegisterFormKind,Object.fromEntries(Object.entries({...r,date:r.start_date||r.due_date||r.purchase_date}).filter(([k])=>k!=='athlete_register').map(([k,v])=>[k,String(v??'')])))}><Pencil className="mr-1 h-3 w-3"/>Editar</Button><Button size="sm" variant="ghost" disabled={action.isPending} onClick={()=>window.confirm('Eliminar este registo?')&&action.mutate({id:r.id,remove:true})}><Trash2 className="mr-1 h-3 w-3"/>Eliminar</Button></>}{tab==='pagamentos'&&r.status!=='Pago'&&<Button size="sm" disabled={action.isPending} onClick={()=>action.mutate({id:r.id,paid:true})}>Marcar pago</Button>}{tab==='equipamentos'&&<Button size="sm" variant="outline" disabled={action.isPending} onClick={()=>action.mutate({id:r.id,delivered:!r.delivered})}>{r.delivered?'Marcar por entregar':'Marcar entregue'}</Button>}</div></article>})}{pagination}</>}
+ </section></div></div>
+ {dialog&&<RegisterDialog key={dialog.kind+(dialog.initial?.id||'new')} kind={dialog.kind} pending={save.isPending} initial={dialog.initial} athletes={rows.filter(a=>a.id&&a.full_name).map(a=>({id:a.id!,full_name:a.full_name!}))} close={()=>setDialog(null)} save={v=>save.mutate(v)}/>}
+ {detail&&<Dialog open onOpenChange={v=>!v&&setDetail(null)}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{detail.full_name}</DialogTitle><DialogDescription>{detail.short_id?'Código #'+detail.short_id:'Atleta registado manualmente'}</DialogDescription></DialogHeader><dl className="grid gap-4 sm:grid-cols-2">{[['Nascimento',displayDate(detail.birth_date)],['Telemóvel',detail.phone],['Encarregado',detail.guardian_phone],['Instagram',detail.instagram],['Posição',detail.position],['Escalão',detail.age_group],['Clube',detail.current_club],['Registo',displayDate(detail.created_at)]].map(([k,v])=><div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 break-words text-sm">{v||'—'}</dd></div>)}</dl><div className="grid gap-2 sm:grid-cols-2">{managementSections.filter(s=>s.key!=='atletas').map(s=><Button key={s.key} variant="outline" onClick={()=>{go(s.key,detail.id!);setDetail(null)}}>{s.label}</Button>)}</div>{!detail.profile_user_id&&detail.created_by===user?.id&&<Button variant="outline" onClick={()=>{open('atletas',Object.fromEntries(Object.entries(detail).map(([k,v])=>[k,String(v??'')])));setDetail(null)}}>Editar dados do atleta</Button>}{detail.profile_user_id&&links.data?.includes(detail.profile_user_id)&&<Button asChild><Link to={'/athletes/'+detail.profile_user_id}>Abrir acompanhamento desportivo</Link></Button>}</DialogContent></Dialog>}
+ </Layout>;
 }
-
-const ALL = "__all";
-
-const ageOf = (d: string | null) => {
-  if (!d) return null;
-  const b = new Date(d);
-  const n = new Date();
-  let a = n.getFullYear() - b.getFullYear();
-  if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--;
-  return a;
-};
-
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-PT") : "—");
-
-const AthleteDatabase = () => {
-  const { user, role } = useAuth();
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [q, setQ] = useState("");
-  const [position, setPosition] = useState(ALL);
-  const [ageGroup, setAgeGroup] = useState(ALL);
-  const [club, setClub] = useState(ALL);
-  const [linkedF, setLinkedF] = useState(ALL);
-  const [minAge, setMinAge] = useState("");
-  const [maxAge, setMaxAge] = useState("");
-  const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "created_at", dir: -1 });
-
-  useEffect(() => {
-    if (!user || role !== "coach") return;
-    (async () => {
-      setLoading(true);
-      const [{ data: profiles }, { data: coaches }, { data: links }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("user_id, full_name, short_id, birth_date, phone, guardian_phone, instagram, position, age_group, current_club, created_at")
-          .order("created_at", { ascending: false }),
-        supabase.from("user_roles").select("user_id").eq("role", "coach"),
-        supabase.from("coach_athletes").select("athlete_id").eq("coach_id", user.id),
-      ]);
-      const coachIds = new Set((coaches || []).map((c) => c.user_id));
-      coachIds.add(user.id);
-      const linked = new Set((links || []).map((l) => l.athlete_id));
-      setRows(
-        (profiles || [])
-          .filter((p) => !coachIds.has(p.user_id))
-          .map((p) => ({ ...p, linked: linked.has(p.user_id) })) as Row[],
-      );
-      setLoading(false);
-    })();
-  }, [user, role]);
-
-  const uniq = (k: keyof Row) =>
-    Array.from(new Set(rows.map((r) => (r[k] as string | null)?.trim()).filter(Boolean) as string[])).sort();
-  const positions = useMemo(() => uniq("position"), [rows]);
-  const ageGroups = useMemo(() => uniq("age_group"), [rows]);
-  const clubs = useMemo(() => uniq("current_club"), [rows]);
-
-  const filtered = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    const res = rows.filter((r) => {
-      if (s && ![r.full_name, r.short_id, r.phone, r.guardian_phone, r.instagram, r.current_club].some((v) => v?.toLowerCase().includes(s))) return false;
-      if (position !== ALL && r.position?.trim() !== position) return false;
-      if (ageGroup !== ALL && r.age_group?.trim() !== ageGroup) return false;
-      if (club !== ALL && r.current_club?.trim() !== club) return false;
-      if (linkedF === "yes" && !r.linked) return false;
-      if (linkedF === "no" && r.linked) return false;
-      const a = ageOf(r.birth_date);
-      if (minAge && (a === null || a < Number(minAge))) return false;
-      if (maxAge && (a === null || a > Number(maxAge))) return false;
-      return true;
-    });
-    return res.sort((a, b) => {
-      const va = sort.key === "age" ? ageOf(a.birth_date) ?? -1 : ((a as any)[sort.key] ?? "");
-      const vb = sort.key === "age" ? ageOf(b.birth_date) ?? -1 : ((b as any)[sort.key] ?? "");
-      return (va > vb ? 1 : va < vb ? -1 : 0) * sort.dir;
-    });
-  }, [rows, q, position, ageGroup, club, linkedF, minAge, maxAge, sort]);
-
-  if (role !== "coach") return <Navigate to="/dashboard" replace />;
-
-  const reset = () => {
-    setQ(""); setPosition(ALL); setAgeGroup(ALL); setClub(ALL); setLinkedF(ALL); setMinAge(""); setMaxAge("");
-  };
-
-  const exportCsv = () => {
-    const head = ["Código", "Nome", "Data nascimento", "Idade", "Telemóvel", "Tel. Encarregado", "Instagram", "Posição", "Escalão", "Clube", "Meu atleta", "Registo"];
-    const lines = filtered.map((r) =>
-      [r.short_id, r.full_name, fmt(r.birth_date), ageOf(r.birth_date) ?? "", r.phone, r.guardian_phone, r.instagram, r.position, r.age_group, r.current_club, r.linked ? "Sim" : "Não", fmt(r.created_at)]
-        .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
-        .join(";"),
-    );
-    const blob = new Blob(["\uFEFF" + [head.join(";"), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `atletas-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-  };
-
-  const Th = ({ k, children }: { k: string; children: string }) => (
-    <th
-      className="cursor-pointer whitespace-nowrap px-3 py-2 text-left font-medium text-muted-foreground hover:text-foreground"
-      onClick={() => setSort((s) => ({ key: k, dir: s.key === k ? ((-s.dir) as 1 | -1) : 1 }))}
-    >
-      {children} {sort.key === k ? (sort.dir === 1 ? "▲" : "▼") : ""}
-    </th>
-  );
-
-  const SelectF = ({ value, onChange, label, items }: { value: string; onChange: (v: string) => void; label: string; items: string[] }) => (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="bg-background"><SelectValue placeholder={label} /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{label}: todos</SelectItem>
-        {items.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}
-      </SelectContent>
-    </Select>
-  );
-
-  return (
-    <Layout>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Base de Dados</h1>
-            <p className="mt-1 text-muted-foreground">Todos os atletas registados na plataforma.</p>
-          </div>
-          <Button onClick={exportCsv} variant="outline" disabled={!filtered.length}>
-            <Download className="mr-2 h-4 w-4" /> Exportar Excel (CSV)
-          </Button>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total registados</p><p className="text-2xl font-bold text-foreground">{rows.length}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Resultados do filtro</p><p className="text-2xl font-bold text-foreground">{filtered.length}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Meus atletas</p><p className="text-2xl font-bold text-foreground">{rows.filter((r) => r.linked).length}</p></CardContent></Card>
-        </div>
-
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pesquisar nome, código, telemóvel, instagram, clube..." className="bg-background pl-9" />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-              <SelectF value={position} onChange={setPosition} label="Posição" items={positions} />
-              <SelectF value={ageGroup} onChange={setAgeGroup} label="Escalão" items={ageGroups} />
-              <SelectF value={club} onChange={setClub} label="Clube" items={clubs} />
-              <Select value={linkedF} onValueChange={setLinkedF}>
-                <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>Associação: todos</SelectItem>
-                  <SelectItem value="yes">Meus atletas</SelectItem>
-                  <SelectItem value="no">Não associados</SelectItem>
-                </SelectContent>
-              </Select>
-              <Input type="number" value={minAge} onChange={(e) => setMinAge(e.target.value)} placeholder="Idade mín." className="bg-background" />
-              <Input type="number" value={maxAge} onChange={(e) => setMaxAge(e.target.value)} placeholder="Idade máx." className="bg-background" />
-            </div>
-            <Button variant="ghost" size="sm" onClick={reset}><X className="mr-1 h-4 w-4" /> Limpar filtros</Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            {loading ? (
-              <p className="p-6 text-sm text-muted-foreground">A carregar...</p>
-            ) : filtered.length === 0 ? (
-              <p className="p-6 text-sm text-muted-foreground">Nenhum atleta encontrado.</p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead className="border-b border-border">
-                  <tr>
-                    <Th k="short_id">Código</Th>
-                    <Th k="full_name">Nome</Th>
-                    <Th k="age">Idade</Th>
-                    <Th k="position">Posição</Th>
-                    <Th k="age_group">Escalão</Th>
-                    <Th k="current_club">Clube</Th>
-                    <Th k="phone">Telemóvel</Th>
-                    <Th k="guardian_phone">Encarregado</Th>
-                    <Th k="instagram">Instagram</Th>
-                    <Th k="created_at">Registo</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((r) => (
-                    <tr key={r.user_id} className="border-b border-border/50 hover:bg-secondary/50">
-                      <td className="px-3 py-2 text-muted-foreground">#{r.short_id}</td>
-                      <td className="whitespace-nowrap px-3 py-2 font-medium text-foreground">
-                        {r.linked ? <Link to={`/athletes/${r.user_id}`} className="hover:text-primary">{r.full_name || "Sem nome"}</Link> : r.full_name || "Sem nome"}
-                        {r.linked && <Badge variant="outline" className="ml-2">Meu</Badge>}
-                      </td>
-                      <td className="px-3 py-2">{ageOf(r.birth_date) ?? "—"}<span className="block text-xs text-muted-foreground">{fmt(r.birth_date)}</span></td>
-                      <td className="px-3 py-2">{r.position || "—"}</td>
-                      <td className="px-3 py-2">{r.age_group || "—"}</td>
-                      <td className="px-3 py-2">{r.current_club || "—"}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{r.phone ? <a href={`tel:${r.phone}`} className="hover:text-primary">{r.phone}</a> : "—"}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{r.guardian_phone ? <a href={`tel:${r.guardian_phone}`} className="hover:text-primary">{r.guardian_phone}</a> : "—"}</td>
-                      <td className="px-3 py-2">{r.instagram ? <a href={`https://instagram.com/${r.instagram.replace(/^@/, "")}`} target="_blank" rel="noreferrer" className="hover:text-primary">@{r.instagram.replace(/^@/, "")}</a> : "—"}</td>
-                      <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{fmt(r.created_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </Layout>
-  );
-};
-
-export default AthleteDatabase;

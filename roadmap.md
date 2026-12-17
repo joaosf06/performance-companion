@@ -8,3 +8,8 @@
 - [x] Fase 1, 3, 4 (pedidos, spam, encarregado/consentimento)
 - [ ] Fase 2 emails — aguarda email de destino, domínio verificado / escolha do serviço
 - [ ] Página /privacidade — aguarda texto da política
+
+## Gestão de atletas — Base de Dados
+- [ ] Organizar a área em Atletas, Presenças, Sessões, Pagamentos, Equipamentos e Avaliações, conforme o modelo enviado.
+- [ ] Guardar fichas e histórico com acesso exclusivo de treinadores.
+- [ ] Verificar cálculos, gravação e apresentação em computador e telemóvel.

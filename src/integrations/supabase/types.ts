@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      athlete_attendance: {
+        Row: {
+          athlete_id: string
+          coach_id: string
+          created_at: string
+          id: string
+          notes: string
+          presence: string
+          rating: number | null
+          session_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          coach_id: string
+          created_at?: string
+          id?: string
+          notes?: string
+          presence?: string
+          rating?: number | null
+          session_date: string
+        }
+        Update: {
+          athlete_id?: string
+          coach_id?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          presence?: string
+          rating?: number | null
+          session_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_attendance_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_attendance_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_register"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_attendance_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_session_balances"
+            referencedColumns: ["athlete_id"]
+          },
+        ]
+      }
       athlete_documents: {
         Row: {
           athlete_id: string
@@ -47,6 +103,243 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      athlete_equipment_purchases: {
+        Row: {
+          amount: number
+          athlete_id: string
+          coach_id: string
+          created_at: string
+          delivered: boolean
+          id: string
+          item: string
+          notes: string
+          purchase_date: string
+          quantity: number
+          size: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          athlete_id: string
+          coach_id: string
+          created_at?: string
+          delivered?: boolean
+          id?: string
+          item: string
+          notes?: string
+          purchase_date: string
+          quantity?: number
+          size?: string
+        }
+        Update: {
+          amount?: number
+          athlete_id?: string
+          coach_id?: string
+          created_at?: string
+          delivered?: boolean
+          id?: string
+          item?: string
+          notes?: string
+          purchase_date?: string
+          quantity?: number
+          size?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_equipment_purchases_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_equipment_purchases_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_register"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_equipment_purchases_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_session_balances"
+            referencedColumns: ["athlete_id"]
+          },
+        ]
+      }
+      athlete_payments: {
+        Row: {
+          amount: number
+          athlete_id: string
+          coach_id: string
+          created_at: string
+          description: string
+          due_date: string
+          id: string
+          notes: string
+          paid_date: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          athlete_id: string
+          coach_id: string
+          created_at?: string
+          description: string
+          due_date: string
+          id?: string
+          notes?: string
+          paid_date?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          athlete_id?: string
+          coach_id?: string
+          created_at?: string
+          description?: string
+          due_date?: string
+          id?: string
+          notes?: string
+          paid_date?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_payments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_payments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_register"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_payments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_session_balances"
+            referencedColumns: ["athlete_id"]
+          },
+        ]
+      }
+      athlete_register: {
+        Row: {
+          age_group: string | null
+          birth_date: string | null
+          created_at: string
+          created_by: string | null
+          current_club: string | null
+          full_name: string
+          guardian_phone: string | null
+          id: string
+          instagram: string | null
+          phone: string | null
+          position: string | null
+          profile_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          age_group?: string | null
+          birth_date?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_club?: string | null
+          full_name?: string
+          guardian_phone?: string | null
+          id?: string
+          instagram?: string | null
+          phone?: string | null
+          position?: string | null
+          profile_user_id?: string | null
+        }
+        Update: {
+          age_group?: string | null
+          birth_date?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_club?: string | null
+          full_name?: string
+          guardian_phone?: string | null
+          id?: string
+          instagram?: string | null
+          phone?: string | null
+          position?: string | null
+          profile_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_register_profile_user_id_fkey"
+            columns: ["profile_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      athlete_session_packages: {
+        Row: {
+          athlete_id: string
+          coach_id: string
+          created_at: string
+          id: string
+          notes: string
+          purchased_sessions: number
+          start_date: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          coach_id: string
+          created_at?: string
+          id?: string
+          notes?: string
+          purchased_sessions: number
+          start_date: string
+          title: string
+        }
+        Update: {
+          athlete_id?: string
+          coach_id?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          purchased_sessions?: number
+          start_date?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_session_packages_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_session_packages_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_register"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_session_packages_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_session_balances"
+            referencedColumns: ["athlete_id"]
+          },
+        ]
       }
       athlete_stats: {
         Row: {
@@ -1050,10 +1343,51 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      athlete_directory: {
+        Row: {
+          age_group: string | null
+          avatar_url: string | null
+          birth_date: string | null
+          created_at: string | null
+          created_by: string | null
+          current_club: string | null
+          full_name: string | null
+          guardian_phone: string | null
+          id: string | null
+          instagram: string | null
+          phone: string | null
+          position: string | null
+          profile_user_id: string | null
+          short_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "athlete_register_profile_user_id_fkey"
+            columns: ["profile_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      athlete_session_balances: {
+        Row: {
+          athlete_id: string | null
+          full_name: string | null
+          purchased_sessions: number | null
+          start_date: string | null
+          used_sessions: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      athlete_register_metrics: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "player" | "coach"
