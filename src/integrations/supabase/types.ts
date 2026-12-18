@@ -19,6 +19,7 @@ export type Database = {
           athlete_id: string
           coach_id: string
           created_at: string
+          duration_minutes: number
           id: string
           notes: string
           presence: string
@@ -30,6 +31,7 @@ export type Database = {
           athlete_id: string
           coach_id: string
           created_at?: string
+          duration_minutes?: number
           id?: string
           notes?: string
           presence?: string
@@ -40,6 +42,7 @@ export type Database = {
           athlete_id?: string
           coach_id?: string
           created_at?: string
+          duration_minutes?: number
           id?: string
           notes?: string
           presence?: string
@@ -69,6 +72,103 @@ export type Database = {
             referencedColumns: ["athlete_id"]
           },
         ]
+      }
+      athlete_billing_assignments: {
+        Row: {
+          athlete_id: string
+          coach_id: string
+          id: string
+          plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          coach_id: string
+          id?: string
+          plan_id: string
+        }
+        Update: {
+          athlete_id?: string
+          coach_id?: string
+          id?: string
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_billing_assignments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_billing_assignments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_register"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_billing_assignments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_session_balances"
+            referencedColumns: ["athlete_id"]
+          },
+          {
+            foreignKeyName: "athlete_billing_assignments_plan_id_coach_id_fkey"
+            columns: ["plan_id", "coach_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_billing_plans"
+            referencedColumns: ["id", "coach_id"]
+          },
+        ]
+      }
+      athlete_billing_plans: {
+        Row: {
+          coach_id: string
+          created_at: string
+          discount_percent: number
+          extra_presets: NonNullable<Json>
+          half_month_rate: number
+          hourly_rate: number
+          id: string
+          monthly_rate: number
+          multiplier: number
+          name: string
+          session_rate: number
+          weekly_rate: number
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id: string
+          created_at?: string
+          discount_percent?: number
+          extra_presets?: NonNullable<Json>
+          half_month_rate?: number
+          hourly_rate?: number
+          id?: string
+          monthly_rate?: number
+          multiplier?: number
+          name: string
+          session_rate?: number
+          weekly_rate?: number
+        }
+        Update: {
+          coach_id?: string
+          created_at?: string
+          discount_percent?: number
+          extra_presets?: NonNullable<Json>
+          half_month_rate?: number
+          hourly_rate?: number
+          id?: string
+          monthly_rate?: number
+          multiplier?: number
+          name?: string
+          session_rate?: number
+          weekly_rate?: number
+        }
+        Relationships: []
       }
       athlete_documents: {
         Row: {
@@ -173,6 +273,8 @@ export type Database = {
         Row: {
           amount: number
           athlete_id: string
+          billing_key: string | null
+          calculation: Json | null
           coach_id: string
           created_at: string
           description: string
@@ -186,6 +288,8 @@ export type Database = {
         Insert: {
           amount: number
           athlete_id: string
+          billing_key?: string | null
+          calculation?: Json | null
           coach_id: string
           created_at?: string
           description: string
@@ -198,6 +302,8 @@ export type Database = {
         Update: {
           amount?: number
           athlete_id?: string
+          billing_key?: string | null
+          calculation?: Json | null
           coach_id?: string
           created_at?: string
           description?: string
@@ -1388,6 +1494,21 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      calculate_athlete_payment: {
+        Args: {
+          p_athlete_id: string
+          p_due?: string
+          p_end: string
+          p_extras?: Json
+          p_generate?: boolean
+          p_mode: string
+          p_plan_id: string
+          p_start: string
+          p_units: number
+        }
+        Returns: Json
+      }
+      import_calendar_attendance: { Args: { p_date: string }; Returns: number }
     }
     Enums: {
       app_role: "player" | "coach"

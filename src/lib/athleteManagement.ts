@@ -2,6 +2,7 @@ export const managementSections = [
   { key: 'atletas', label: 'Atletas' }, { key: 'presencas', label: 'Presenças' },
   { key: 'sessoes', label: 'Sessões & Pacotes' }, { key: 'pagamentos', label: 'Pagamentos' },
   { key: 'equipamentos', label: 'Equipamentos' }, { key: 'avaliacoes', label: 'Avaliações' },
+  { key: 'planos', label: 'Planos & Cálculo' },
 ] as const;
 export type ManagementSection = typeof managementSections[number]['key'];
 export function sessionBalance(purchased: number, used: number) {

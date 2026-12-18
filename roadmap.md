@@ -13,3 +13,9 @@
 - [x] Organizar a área em Atletas, Presenças, Sessões, Pagamentos, Equipamentos e Avaliações, conforme o modelo enviado.
 - [x] Guardar fichas e histórico com acesso exclusivo de treinadores; políticas verificadas e gravação testada com atleta temporário.
 - [x] Verificar cálculos, gravação após recarregar e apresentação em computador, iPad e telemóvel (1280, 768 e 430 px).
+
+## Planos e cálculo personalizado
+- [ ] Guardar planos, associação de atletas e cálculo discriminado com proteção de acesso.
+- [ ] Configurador de valores, ajustamentos, extras e geração de pagamentos.
+- [ ] Importar marcações sem confirmar presenças automaticamente.
+- [ ] Testar cálculos, gravação, acesso e apresentação.

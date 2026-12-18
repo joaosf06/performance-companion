@@ -1,0 +1,1 @@
+ALTER TABLE public.athlete_billing_plans ADD COLUMN extra_presets jsonb NOT NULL DEFAULT '[]'::jsonb CHECK(jsonb_typeof(extra_presets)='array');
