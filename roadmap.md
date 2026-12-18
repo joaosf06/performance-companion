@@ -10,6 +10,6 @@
 - [ ] Página /privacidade — aguarda texto da política
 
 ## Gestão de atletas — Base de Dados
-- [ ] Organizar a área em Atletas, Presenças, Sessões, Pagamentos, Equipamentos e Avaliações, conforme o modelo enviado.
-- [ ] Guardar fichas e histórico com acesso exclusivo de treinadores.
-- [ ] Verificar cálculos, gravação e apresentação em computador e telemóvel.
+- [x] Organizar a área em Atletas, Presenças, Sessões, Pagamentos, Equipamentos e Avaliações, conforme o modelo enviado.
+- [x] Guardar fichas e histórico com acesso exclusivo de treinadores; políticas verificadas e gravação testada com atleta temporário.
+- [x] Verificar cálculos, gravação após recarregar e apresentação em computador, iPad e telemóvel (1280, 768 e 430 px).
