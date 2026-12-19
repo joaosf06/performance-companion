@@ -8,3 +8,7 @@ export function calculateBilling(rate:number,units:number,multiplier:number,disc
  const extrasTotal=round(extras.reduce((s,e)=>s+round(e.rate*e.quantity),0));
  return {base,adjusted,extrasTotal,total:round(adjusted+extrasTotal)};
 }
+export function calculateAutomaticSessionCharge(mode:'session'|'hour',sessionRate:number,hourlyRate:number,durationMinutes:number,multiplier:number,discount:number) {
+ if (!Number.isFinite(durationMinutes)||durationMinutes<1||durationMinutes>1440) throw new Error('Duração inválida');
+ return calculateBilling(mode==='session'?sessionRate:hourlyRate,mode==='session'?1:durationMinutes/60,multiplier,discount,[]);
+}

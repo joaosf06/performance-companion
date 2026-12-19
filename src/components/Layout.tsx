@@ -26,6 +26,7 @@ import { usePlayerPageLocks } from "@/hooks/usePlayerPageLocks";
 import { Link, useLocation } from "react-router-dom";
 import SocialLinks from "@/components/SocialLinks";
 import SiteLogo from "@/components/site-editor/SiteLogo";
+import SessionReviewNotifications from "@/components/SessionReviewNotifications";
 
 const Layout = ({ children }: { children: ReactNode }) => {
   const { profile, role, signOut } = useAuth();
@@ -171,19 +172,23 @@ const Layout = ({ children }: { children: ReactNode }) => {
           <SiteLogo className="h-9 w-auto" />
         </Link>
 
-        <Link to="/settings" aria-label="Conta" className="rounded-full">
-          <Avatar className="h-9 w-9">
-            {profile?.avatar_url && <AvatarImage src={profile.avatar_url} alt={profile.full_name} />}
-            <AvatarFallback className="bg-secondary">
-              <User className="h-4 w-4 text-muted-foreground" />
-            </AvatarFallback>
-          </Avatar>
-        </Link>
+        <div className="flex items-center gap-1">
+          <SessionReviewNotifications />
+          <Link to="/settings" aria-label="Conta" className="rounded-full">
+            <Avatar className="h-9 w-9">
+              {profile?.avatar_url && <AvatarImage src={profile.avatar_url} alt={profile.full_name} />}
+              <AvatarFallback className="bg-secondary">
+                <User className="h-4 w-4 text-muted-foreground" />
+              </AvatarFallback>
+            </Avatar>
+          </Link>
+        </div>
       </header>
 
       {/* Main content */}
       <main className="relative z-10 flex-1 min-w-0 w-full max-w-full overflow-x-hidden pt-14 md:pt-0 md:ml-16 lg:ml-64 flex flex-col">
         <div className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mb-4 hidden justify-end md:flex"><SessionReviewNotifications /></div>
           {pageLocked ? (
             <div className="flex flex-col items-center justify-center py-24 text-center">
               <Lock className="h-10 w-10 text-primary mb-4" />

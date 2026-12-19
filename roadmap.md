@@ -14,8 +14,11 @@
 - [x] Guardar fichas e histórico com acesso exclusivo de treinadores; políticas verificadas e gravação testada com atleta temporário.
 - [x] Verificar cálculos, gravação após recarregar e apresentação em computador, iPad e telemóvel (1280, 768 e 430 px).
 
-## Planos e cálculo personalizado
-- [ ] Guardar planos, associação de atletas e cálculo discriminado com proteção de acesso.
-- [ ] Configurador de valores, ajustamentos, extras e geração de pagamentos.
+## Planos, calendário e cálculo personalizado
+- [x] Guardar planos, associação de atletas e cálculo discriminado com proteção de acesso.
+- [ ] Integrar o configurador de valores, ajustamentos, extras e geração de pagamentos na Base de Dados.
 - [ ] Importar marcações sem confirmar presenças automaticamente.
+- [ ] Avisar o treinador no fim de cada marcação e registar realização ou falta, avaliações e observações.
+- [ ] Criar pagamento pendente automático por treino ou hora após confirmação, sem duplicar marcações.
+- [ ] Mostrar os treinos confirmados e respetivos valores na ficha do atleta.
 - [ ] Testar cálculos, gravação, acesso e apresentação.

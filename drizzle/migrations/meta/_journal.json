@@ -78,6 +78,20 @@
       "when": 1797620651386,
       "tag": "0010_billing_extra_presets",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797640323298,
+      "tag": "0011_calendar_session_reviews_auto_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797640406861,
+      "tag": "0012_restrict_session_review_links",
+      "breakpoints": true
     }
   ]
 }

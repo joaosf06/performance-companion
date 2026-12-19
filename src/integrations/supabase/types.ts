@@ -71,11 +71,20 @@ export type Database = {
             referencedRelation: "athlete_session_balances"
             referencedColumns: ["athlete_id"]
           },
+          {
+            foreignKeyName: "athlete_attendance_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_session_review_queue"
+            referencedColumns: ["athlete_id"]
+          },
         ]
       }
       athlete_billing_assignments: {
         Row: {
           athlete_id: string
+          auto_charge: boolean
+          auto_mode: string
           coach_id: string
           id: string
           plan_id: string
@@ -83,12 +92,16 @@ export type Database = {
         ComputedFields: never
         Insert: {
           athlete_id: string
+          auto_charge?: boolean
+          auto_mode?: string
           coach_id: string
           id?: string
           plan_id: string
         }
         Update: {
           athlete_id?: string
+          auto_charge?: boolean
+          auto_mode?: string
           coach_id?: string
           id?: string
           plan_id?: string
@@ -113,6 +126,13 @@ export type Database = {
             columns: ["athlete_id"]
             isOneToOne: false
             referencedRelation: "athlete_session_balances"
+            referencedColumns: ["athlete_id"]
+          },
+          {
+            foreignKeyName: "athlete_billing_assignments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_session_review_queue"
             referencedColumns: ["athlete_id"]
           },
           {
@@ -267,6 +287,13 @@ export type Database = {
             referencedRelation: "athlete_session_balances"
             referencedColumns: ["athlete_id"]
           },
+          {
+            foreignKeyName: "athlete_equipment_purchases_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_session_review_queue"
+            referencedColumns: ["athlete_id"]
+          },
         ]
       }
       athlete_payments: {
@@ -274,6 +301,7 @@ export type Database = {
           amount: number
           athlete_id: string
           billing_key: string | null
+          booking_id: string | null
           calculation: Json | null
           coach_id: string
           created_at: string
@@ -289,6 +317,7 @@ export type Database = {
           amount: number
           athlete_id: string
           billing_key?: string | null
+          booking_id?: string | null
           calculation?: Json | null
           coach_id: string
           created_at?: string
@@ -303,6 +332,7 @@ export type Database = {
           amount?: number
           athlete_id?: string
           billing_key?: string | null
+          booking_id?: string | null
           calculation?: Json | null
           coach_id?: string
           created_at?: string
@@ -334,6 +364,27 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "athlete_session_balances"
             referencedColumns: ["athlete_id"]
+          },
+          {
+            foreignKeyName: "athlete_payments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_session_review_queue"
+            referencedColumns: ["athlete_id"]
+          },
+          {
+            foreignKeyName: "athlete_payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "athlete_payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "coach_session_review_queue"
+            referencedColumns: ["booking_id"]
           },
         ]
       }
@@ -443,6 +494,13 @@ export type Database = {
             columns: ["athlete_id"]
             isOneToOne: false
             referencedRelation: "athlete_session_balances"
+            referencedColumns: ["athlete_id"]
+          },
+          {
+            foreignKeyName: "athlete_session_packages_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_session_review_queue"
             referencedColumns: ["athlete_id"]
           },
         ]
@@ -1298,6 +1356,114 @@ export type Database = {
         }
         Relationships: []
       }
+      session_reviews: {
+        Row: {
+          athlete_id: string
+          booking_id: string | null
+          coach_id: string
+          created_at: string
+          duration_minutes: number
+          finishing: number | null
+          id: string
+          mobility: number | null
+          notes: string
+          occurred: boolean
+          passing: number | null
+          payment_id: string | null
+          physical_condition: number | null
+          session_date: string
+          start_time: string
+          weak_foot: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          booking_id?: string | null
+          coach_id: string
+          created_at?: string
+          duration_minutes: number
+          finishing?: number | null
+          id?: string
+          mobility?: number | null
+          notes?: string
+          occurred: boolean
+          passing?: number | null
+          payment_id?: string | null
+          physical_condition?: number | null
+          session_date: string
+          start_time: string
+          weak_foot?: number | null
+        }
+        Update: {
+          athlete_id?: string
+          booking_id?: string | null
+          coach_id?: string
+          created_at?: string
+          duration_minutes?: number
+          finishing?: number | null
+          id?: string
+          mobility?: number | null
+          notes?: string
+          occurred?: boolean
+          passing?: number | null
+          payment_id?: string | null
+          physical_condition?: number | null
+          session_date?: string
+          start_time?: string
+          weak_foot?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_reviews_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reviews_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_register"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reviews_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_session_balances"
+            referencedColumns: ["athlete_id"]
+          },
+          {
+            foreignKeyName: "session_reviews_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_session_review_queue"
+            referencedColumns: ["athlete_id"]
+          },
+          {
+            foreignKeyName: "session_reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "coach_session_review_queue"
+            referencedColumns: ["booking_id"]
+          },
+          {
+            foreignKeyName: "session_reviews_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_settings: {
         Row: {
           key: string
@@ -1488,6 +1654,20 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      coach_session_review_queue: {
+        Row: {
+          athlete_id: string | null
+          booking_id: string | null
+          coach_id: string | null
+          duration_minutes: number | null
+          full_name: string | null
+          profile_user_id: string | null
+          slot_date: string | null
+          start_time: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       athlete_register_metrics: {
@@ -1509,6 +1689,20 @@ export type Database = {
         Returns: Json
       }
       import_calendar_attendance: { Args: { p_date: string }; Returns: number }
+      review_calendar_booking: {
+        Args: {
+          p_booking_id: string
+          p_due?: string
+          p_finishing?: number
+          p_mobility?: number
+          p_notes?: string
+          p_occurred: boolean
+          p_passing?: number
+          p_physical_condition?: number
+          p_weak_foot?: number
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "player" | "coach"
